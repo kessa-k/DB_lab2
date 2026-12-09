@@ -30,20 +30,6 @@ cp .env.example .env
 set -a; source .env; set +a
 ```
 
-## Схема базы данных
-
-Файлы схемы: `schema/postgres.sql` и `schema/sqlite.sql`.
-Повторный запуск пересоздаёт таблицы.
-
-PostgreSQL:
-
-```bash
-createdb parceltrack_small
-psql -d parceltrack_small -v ON_ERROR_STOP=1 -f schema/postgres.sql
-```
-
-SQLite: схему применяет загрузчик данных.
-
 ## Генерация данных
 
 Генератор `generator/generator.py` принимает объём (`small` или `large`) и seed
@@ -66,6 +52,29 @@ python3 generator/generator.py --size large --seed 42
 | Посылок без событий | 397 | 4 092 |
 | Событий на склад | 139 – 2 809 | 1 438 – 27 474 |
 
+## Загрузка данных
+
+Загрузчик `loader/loader.py` применяет схему (`schema/postgres.sql` или `schema/sqlite.sql`),
+загружает CSV из `data/<size>/` и выполняет `ANALYZE`. Повторный запуск пересоздаёт таблицы.
+
+Базы PostgreSQL создаются один раз:
+
+```bash
+createdb parceltrack_small
+createdb parceltrack_large
+```
+
+Загрузка (переменные из `.env` должны быть загружены, см. «Подготовка»):
+
+```bash
+.venv/bin/python loader/loader.py --engine postgres --size small
+.venv/bin/python loader/loader.py --engine postgres --size large
+.venv/bin/python loader/loader.py --engine sqlite --size small
+.venv/bin/python loader/loader.py --engine sqlite --size large
+```
+
+Файлы SQLite создаются в `db/parceltrack_<size>.db`.
+
 ## Параметры запросов
 
 Параметры одинаковы для обеих СУБД и обоих состояний индексов.
@@ -77,3 +86,16 @@ python3 generator/generator.py --size large --seed 42
 | Q5 | event_type, период | `arrived`, [2007-05-07 00:00:00, 2007-05-14 00:00:00) → 257 строк | то же → 2 670 строк |
 | Q7 | период | [2007-06-19 00:00:00, 2007-06-26 00:00:00) → 1 421 строка | то же → 14 546 строк |
 | Q8 | — | у каждого склада 71–90 дней с событиями | у каждого склада 90 дней |
+
+## Запросы
+
+Запросы Q1–Q4 лежат в `sqls/postgres/` и `sqls/sqlite/`. Текст запросов в двух папках
+одинаковый, кроме способа подстановки параметра: `%(parcel_id)s` для psycopg и `:parcel_id`
+для sqlite3. Значение `parcel_id` для Q1 и Q3 указано в таблице «Параметры запросов».
+
+| Запрос | Что возвращает |
+| --- | --- |
+| Q1 | события посылки `parcel_id`, порядок по `id` |
+| Q2 | доставленные посылки, порядок не задан |
+| Q3 | 10 последних событий посылки `parcel_id`, порядок `event_time DESC, id DESC` |
+| Q4 | по каждому складу с событиями: число событий и уникальных посылок, порядок по `id` склада |
