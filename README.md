@@ -99,3 +99,16 @@ createdb parceltrack_large
 | Q2 | доставленные посылки, порядок не задан |
 | Q3 | 10 последних событий посылки `parcel_id`, порядок `event_time DESC, id DESC` |
 | Q4 | по каждому складу с событиями: число событий и уникальных посылок, порядок по `id` склада |
+
+## Индексы
+
+Дополнительные индексы (сценарий B) лежат в `sqls/indexes.sql`, файл общий для обеих СУБД.
+Сценарий A — база сразу после загрузки: загрузчик пересоздаёт таблицы без дополнительных индексов.
+
+```bash
+psql -d parceltrack_large -f sqls/indexes.sql
+psql -d parceltrack_large -c "ANALYZE"
+.venv/bin/python -c "import sqlite3; c = sqlite3.connect('db/parceltrack_large.db'); c.executescript(open('sqls/indexes.sql').read()); c.execute('ANALYZE'); c.commit()"
+```
+
+Для малого объёма замените `large` на `small`.
