@@ -1,0 +1,38 @@
+-- Q7, postgres, объём large, сценарий B
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT p.id, p.customer_id, p.status
+FROM parcels p
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tracking_events e
+    WHERE e.parcel_id = p.id
+      AND e.event_time >= %(q7_start)s
+      AND e.event_time < %(q7_end)s
+)
+ORDER BY p.id;
+
+-- План:
+Merge Anti Join  (cost=946.34..1770.08 rows=12351 width=17) (actual time=4.452..17.915 rows=14546.00 loops=1)
+  Merge Cond: (p.id = e.parcel_id)
+  Buffers: shared hit=311 read=2
+  ->  Index Scan using parcels_pkey on parcels p  (cost=0.29..659.29 rows=20000 width=17) (actual time=0.009..4.976 rows=20000.00 loops=1)
+        Index Searches: 1
+        Buffers: shared hit=184
+  ->  Sort  (cost=946.05..965.18 rows=7649 width=4) (actual time=4.437..5.066 rows=7725.00 loops=1)
+        Sort Key: e.parcel_id
+        Sort Method: quicksort  Memory: 193kB
+        Buffers: shared hit=127 read=2
+        ->  Index Only Scan using idx_events_warehouse_time on tracking_events e  (cost=0.42..452.65 rows=7649 width=4) (actual time=0.066..1.682 rows=7725.00 loops=1)
+              Index Cond: ((event_time >= '2007-06-19 00:00:00'::timestamp without time zone) AND (event_time < '2007-06-26 00:00:00'::timestamp without time zone))
+              Heap Fetches: 0
+              Index Searches: 22
+              Buffers: shared hit=127 read=2
+Planning:
+  Buffers: shared hit=13 read=4
+Planning Time: 0.436 ms
+Execution Time: 18.912 ms

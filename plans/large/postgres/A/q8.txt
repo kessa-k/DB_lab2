@@ -1,0 +1,42 @@
+-- Q8, postgres, объём large, сценарий A
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: нет
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+WITH daily AS (
+    SELECT warehouse_id,
+           event_time::date AS day,
+           COUNT(DISTINCT parcel_id) AS parcels_count
+    FROM tracking_events
+    GROUP BY warehouse_id, event_time::date
+)
+SELECT warehouse_id,
+       day,
+       parcels_count,
+       parcels_count - LAG(parcels_count) OVER (
+           PARTITION BY warehouse_id
+           ORDER BY day
+       ) AS diff_prev_day
+FROM daily
+ORDER BY warehouse_id, day;
+
+-- План:
+WindowAgg  (cost=10322.90..14536.32 rows=98877 width=24) (actual time=148.608..197.433 rows=1800.00 loops=1)
+  Window: w1 AS (PARTITION BY tracking_events.warehouse_id ORDER BY ((tracking_events.event_time)::date))
+  Storage: Memory  Maximum Storage: 17kB
+  Buffers: shared hit=771, temp read=270 written=271
+  ->  GroupAggregate  (cost=10322.82..12558.78 rows=98877 width=16) (actual time=148.476..194.479 rows=1800.00 loops=1)
+        Group Key: tracking_events.warehouse_id, ((tracking_events.event_time)::date)
+        Buffers: shared hit=771, temp read=270 written=271
+        ->  Sort  (cost=10322.82..10572.82 rows=100000 width=12) (actual time=148.343..167.221 rows=100000.00 loops=1)
+              Sort Key: tracking_events.warehouse_id, ((tracking_events.event_time)::date), tracking_events.parcel_id
+              Sort Method: external merge  Disk: 2160kB
+              Buffers: shared hit=771, temp read=270 written=271
+              ->  Seq Scan on tracking_events  (cost=0.00..2018.00 rows=100000 width=12) (actual time=0.017..26.759 rows=100000.00 loops=1)
+                    Buffers: shared hit=768
+Planning:
+  Buffers: shared hit=11
+Planning Time: 0.167 ms
+Execution Time: 212.561 ms

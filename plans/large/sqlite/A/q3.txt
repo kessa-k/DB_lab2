@@ -1,0 +1,17 @@
+-- Q3, sqlite, объём large, сценарий A
+-- Метод: EXPLAIN QUERY PLAN
+-- Дополнительные индексы: нет
+-- Версия: SQLite 3.49.1
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = :parcel_id
+ORDER BY event_time DESC, id DESC
+LIMIT 10;
+
+-- План:
+QUERY PLAN
+|--SCAN tracking_events
+|--USE TEMP B-TREE FOR ORDER BY

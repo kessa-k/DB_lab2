@@ -1,0 +1,42 @@
+-- Q6, postgres, объём large, сценарий A
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: нет
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT warehouse_id, id, parcel_id, event_time
+FROM (
+    SELECT warehouse_id, id, parcel_id, event_time,
+           ROW_NUMBER() OVER (
+               PARTITION BY warehouse_id
+               ORDER BY event_time DESC, id DESC
+           ) AS pos
+    FROM tracking_events
+) AS ranked
+WHERE pos <= 3
+ORDER BY warehouse_id, pos;
+
+-- План:
+Incremental Sort  (cost=12543.53..21768.08 rows=100000 width=28) (actual time=160.370..164.928 rows=60.00 loops=1)
+  Sort Key: ranked.warehouse_id, ranked.pos
+  Presorted Key: ranked.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=771, temp read=368 written=369
+  ->  Subquery Scan on ranked  (cost=12123.84..14373.82 rows=100000 width=28) (actual time=138.301..164.855 rows=60.00 loops=1)
+        Buffers: shared hit=768, temp read=368 written=369
+        ->  WindowAgg  (cost=12123.84..14373.82 rows=100000 width=28) (actual time=138.300..164.839 rows=60.00 loops=1)
+              Window: w1 AS (PARTITION BY tracking_events.warehouse_id ORDER BY tracking_events.event_time, tracking_events.id ROWS UNBOUNDED PRECEDING)
+              Run Condition: (row_number() OVER w1 <= 3)
+              Storage: Memory  Maximum Storage: 17kB
+              Buffers: shared hit=768, temp read=368 written=369
+              ->  Sort  (cost=12123.82..12373.82 rows=100000 width=20) (actual time=138.256..152.689 rows=100000.00 loops=1)
+                    Sort Key: tracking_events.warehouse_id, tracking_events.event_time DESC, tracking_events.id DESC
+                    Sort Method: external merge  Disk: 2944kB
+                    Buffers: shared hit=768, temp read=368 written=369
+                    ->  Seq Scan on tracking_events  (cost=0.00..1768.00 rows=100000 width=20) (actual time=0.011..21.723 rows=100000.00 loops=1)
+                          Buffers: shared hit=768
+Planning:
+  Buffers: shared hit=15
+Planning Time: 0.152 ms
+Execution Time: 177.692 ms

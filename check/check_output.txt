@@ -1,0 +1,39 @@
+Сверка результатов Q1–Q8, 2026-12-10 18:28
+Комбинации: PostgreSQL A, PostgreSQL B, SQLite A, SQLite B
+Нормализация: datetime -> 'YYYY-MM-DD HH:MM:SS', date -> 'YYYY-MM-DD', Q2 сортируется в Python
+
+=== Объём small, параметры {'parcel_id': 1974, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+  postgres A: доп. индексы = нет
+  postgres B: доп. индексы = ['idx_events_parcel_time', 'idx_events_type_time', 'idx_events_warehouse_parcel', 'idx_events_warehouse_time']
+  sqlite A: доп. индексы = нет
+  sqlite B: доп. индексы = ['idx_events_parcel_time', 'idx_events_type_time', 'idx_events_warehouse_parcel', 'idx_events_warehouse_time']
+
+Запрос   Строк  Ожидалось  SHA-256 (первые 16)  Итог
+Q1          20         20  b492d0897dfcc3a0    совпадает
+Q2        1727       1727  5e9e25ee5f1667e5    совпадает
+Q3          10         10  717662dd351b582a    совпадает
+Q4          20         20  e55b9bd8fccf5597    совпадает
+Q5         257        257  53edaed3fe14ca12    совпадает
+Q6          60         60  27d68438b0638aaa    совпадает
+Q7        1421       1421  d328bf2b04ed435c    совпадает
+Q8        1677       1677  b4ad8a320c5b928e    совпадает
+
+=== Объём large, параметры {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+  postgres A: доп. индексы = нет
+  postgres B: доп. индексы = ['idx_events_parcel_time', 'idx_events_type_time', 'idx_events_warehouse_parcel', 'idx_events_warehouse_time']
+  sqlite A: доп. индексы = нет
+    q7: выполнялся 165.9 с
+  sqlite B: доп. индексы = ['idx_events_parcel_time', 'idx_events_type_time', 'idx_events_warehouse_parcel', 'idx_events_warehouse_time']
+
+Запрос   Строк  Ожидалось  SHA-256 (первые 16)  Итог
+Q1          45         45  7907f63c34a1b654    совпадает
+Q2       16980      16980  e59fbe0435289487    совпадает
+Q3          10         10  8b1f838848452c61    совпадает
+Q4          20         20  ea2e57598a66472f    совпадает
+Q5        2670       2670  905e77ab4db48da1    совпадает
+Q6          60         60  e4233b3a1a9ef2ff    совпадает
+Q7       14546      14546  753d98ebc78d3f92    совпадает
+Q8        1800       1800  f7f9bb599e234c1c    совпадает
+
+Итог small: все 8 запросов совпадают во всех 4 комбинациях
+Итог large: все 8 запросов совпадают во всех 4 комбинациях

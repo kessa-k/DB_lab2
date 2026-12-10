@@ -1,0 +1,34 @@
+-- Q8, sqlite, объём large, сценарий B
+-- Метод: EXPLAIN QUERY PLAN
+-- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
+-- Версия: SQLite 3.49.1
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+WITH daily AS (
+    SELECT warehouse_id,
+           date(event_time) AS day,
+           COUNT(DISTINCT parcel_id) AS parcels_count
+    FROM tracking_events
+    GROUP BY warehouse_id, date(event_time)
+)
+SELECT warehouse_id,
+       day,
+       parcels_count,
+       parcels_count - LAG(parcels_count) OVER (
+           PARTITION BY warehouse_id
+           ORDER BY day
+       ) AS diff_prev_day
+FROM daily
+ORDER BY warehouse_id, day;
+
+-- План:
+QUERY PLAN
+|--CO-ROUTINE (subquery-3)
+  |--CO-ROUTINE daily
+    |--SCAN tracking_events USING COVERING INDEX idx_events_warehouse_time
+    |--USE TEMP B-TREE FOR GROUP BY
+    |--USE TEMP B-TREE FOR count(DISTINCT)
+  |--SCAN daily
+  |--USE TEMP B-TREE FOR ORDER BY
+|--SCAN (subquery-3)

@@ -1,0 +1,40 @@
+-- Q6, postgres, объём large, сценарий B
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT warehouse_id, id, parcel_id, event_time
+FROM (
+    SELECT warehouse_id, id, parcel_id, event_time,
+           ROW_NUMBER() OVER (
+               PARTITION BY warehouse_id
+               ORDER BY event_time DESC, id DESC
+           ) AS pos
+    FROM tracking_events
+) AS ranked
+WHERE pos <= 3
+ORDER BY warehouse_id, pos;
+
+-- План:
+Incremental Sort  (cost=588.62..13013.88 rows=100000 width=28) (actual time=41.977..48.970 rows=60.00 loops=1)
+  Sort Key: ranked.warehouse_id, ranked.pos
+  Presorted Key: ranked.warehouse_id
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=4 read=495
+  ->  Subquery Scan on ranked  (cost=0.47..5619.62 rows=100000 width=28) (actual time=0.185..48.907 rows=60.00 loops=1)
+        Buffers: shared hit=1 read=495
+        ->  WindowAgg  (cost=0.47..5619.62 rows=100000 width=28) (actual time=0.185..48.887 rows=60.00 loops=1)
+              Window: w1 AS (PARTITION BY tracking_events.warehouse_id ORDER BY tracking_events.event_time, tracking_events.id ROWS UNBOUNDED PRECEDING)
+              Run Condition: (row_number() OVER w1 <= 3)
+              Storage: Memory  Maximum Storage: 17kB
+              Buffers: shared hit=1 read=495
+              ->  Index Only Scan using idx_events_warehouse_time on tracking_events  (cost=0.42..3619.62 rows=100000 width=20) (actual time=0.172..39.230 rows=100000.00 loops=1)
+                    Heap Fetches: 0
+                    Index Searches: 1
+                    Buffers: shared hit=1 read=495
+Planning:
+  Buffers: shared hit=15
+Planning Time: 0.178 ms
+Execution Time: 49.025 ms
