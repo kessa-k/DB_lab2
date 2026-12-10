@@ -1,0 +1,20 @@
+-- Q2, postgres, объём large, сценарий B
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT id, customer_id, status, weight_g
+FROM parcels
+WHERE status = 'delivered';
+
+-- План:
+Seq Scan on parcels  (cost=0.00..378.00 rows=16980 width=21) (actual time=0.012..3.780 rows=16980.00 loops=1)
+  Filter: (status = 'delivered'::text)
+  Rows Removed by Filter: 3020
+  Buffers: shared hit=128
+Planning:
+  Buffers: shared hit=18
+Planning Time: 0.121 ms
+Execution Time: 4.804 ms

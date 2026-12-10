@@ -1,0 +1,31 @@
+-- Q4, postgres, объём large, сценарий B
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT w.id, w.name, COUNT(*) AS events_count, COUNT(DISTINCT e.parcel_id) AS parcels_count
+FROM warehouses w
+JOIN tracking_events e ON e.warehouse_id = w.id
+GROUP BY w.id, w.name
+ORDER BY w.id;
+
+-- План:
+GroupAggregate  (cost=0.43..4588.18 rows=20 width=32) (actual time=26.278..75.513 rows=20.00 loops=1)
+  Group Key: w.id
+  Buffers: shared hit=3 read=236
+  ->  Merge Join  (cost=0.43..3837.98 rows=100000 width=20) (actual time=0.204..53.539 rows=100000.00 loops=1)
+        Merge Cond: (e.warehouse_id = w.id)
+        Buffers: shared hit=3 read=236
+        ->  Index Only Scan using idx_events_warehouse_parcel on tracking_events e  (cost=0.29..2575.50 rows=100000 width=8) (actual time=0.192..32.723 rows=100000.00 loops=1)
+              Heap Fetches: 0
+              Index Searches: 1
+              Buffers: shared hit=1 read=236
+        ->  Index Scan using warehouses_pkey on warehouses w  (cost=0.14..12.44 rows=20 width=16) (actual time=0.006..0.064 rows=20.00 loops=1)
+              Index Searches: 1
+              Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=38
+Planning Time: 0.453 ms
+Execution Time: 75.585 ms

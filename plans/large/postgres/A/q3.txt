@@ -1,0 +1,28 @@
+-- Q3, postgres, объём large, сценарий A
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: нет
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE parcel_id = %(parcel_id)s
+ORDER BY event_time DESC, id DESC
+LIMIT 10;
+
+-- План:
+Limit  (cost=2018.80..2018.82 rows=10 width=24) (actual time=5.329..5.332 rows=10.00 loops=1)
+  Buffers: shared hit=771
+  ->  Sort  (cost=2018.80..2018.89 rows=37 width=24) (actual time=5.325..5.326 rows=10.00 loops=1)
+        Sort Key: event_time DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=771
+        ->  Seq Scan on tracking_events  (cost=0.00..2018.00 rows=37 width=24) (actual time=0.263..5.273 rows=45.00 loops=1)
+              Filter: (parcel_id = '16312'::smallint)
+              Rows Removed by Filter: 99955
+              Buffers: shared hit=768
+Planning:
+  Buffers: shared hit=17
+Planning Time: 0.177 ms
+Execution Time: 5.358 ms

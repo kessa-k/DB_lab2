@@ -1,0 +1,37 @@
+-- Q7, postgres, объём large, сценарий A
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: нет
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT p.id, p.customer_id, p.status
+FROM parcels p
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tracking_events e
+    WHERE e.parcel_id = p.id
+      AND e.event_time >= %(q7_start)s
+      AND e.event_time < %(q7_end)s
+)
+ORDER BY p.id;
+
+-- План:
+Merge Anti Join  (cost=2764.13..3588.37 rows=12317 width=17) (actual time=12.571..24.717 rows=14546.00 loops=1)
+  Merge Cond: (p.id = e.parcel_id)
+  Buffers: shared hit=952
+  ->  Index Scan using parcels_pkey on parcels p  (cost=0.29..659.29 rows=20000 width=17) (actual time=0.008..5.568 rows=20000.00 loops=1)
+        Index Searches: 1
+        Buffers: shared hit=184
+  ->  Sort  (cost=2763.84..2783.05 rows=7683 width=4) (actual time=12.554..13.152 rows=7725.00 loops=1)
+        Sort Key: e.parcel_id
+        Sort Method: quicksort  Memory: 193kB
+        Buffers: shared hit=768
+        ->  Seq Scan on tracking_events e  (cost=0.00..2268.00 rows=7683 width=4) (actual time=5.957..9.991 rows=7725.00 loops=1)
+              Filter: ((event_time >= '2007-06-19 00:00:00'::timestamp without time zone) AND (event_time < '2007-06-26 00:00:00'::timestamp without time zone))
+              Rows Removed by Filter: 92275
+              Buffers: shared hit=768
+Planning:
+  Buffers: shared hit=9
+Planning Time: 0.447 ms
+Execution Time: 25.846 ms

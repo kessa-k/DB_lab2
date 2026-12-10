@@ -1,0 +1,23 @@
+-- Q7, sqlite, объём large, сценарий A
+-- Метод: EXPLAIN QUERY PLAN
+-- Дополнительные индексы: нет
+-- Версия: SQLite 3.49.1
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT p.id, p.customer_id, p.status
+FROM parcels p
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tracking_events e
+    WHERE e.parcel_id = p.id
+      AND e.event_time >= :q7_start
+      AND e.event_time < :q7_end
+)
+ORDER BY p.id;
+
+-- План:
+QUERY PLAN
+|--SCAN p
+|--CORRELATED SCALAR SUBQUERY 1
+  |--SCAN e

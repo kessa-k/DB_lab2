@@ -1,0 +1,20 @@
+-- Q4, sqlite, объём large, сценарий A
+-- Метод: EXPLAIN QUERY PLAN
+-- Дополнительные индексы: нет
+-- Версия: SQLite 3.49.1
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT w.id, w.name,COUNT(*) AS events_count, COUNT(DISTINCT e.parcel_id) AS parcels_count
+FROM warehouses w
+JOIN tracking_events e ON e.warehouse_id = w.id
+GROUP BY w.id, w.name
+ORDER BY w.id;
+
+-- План:
+QUERY PLAN
+|--SCAN e
+|--SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+|--USE TEMP B-TREE FOR GROUP BY
+|--USE TEMP B-TREE FOR count(DISTINCT)
+|--USE TEMP B-TREE FOR ORDER BY

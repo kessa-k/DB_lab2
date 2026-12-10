@@ -1,0 +1,31 @@
+-- Q5, postgres, объём large, сценарий B
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT id, parcel_id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE event_type = %(event_type)s
+  AND event_time >= %(q5_start)s
+  AND event_time < %(q5_end)s
+ORDER BY id;
+
+-- План:
+Sort  (cost=1048.39..1055.04 rows=2662 width=28) (actual time=1.148..1.360 rows=2670.00 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 222kB
+  Buffers: shared hit=60 read=13
+  ->  Bitmap Heap Scan on tracking_events  (cost=82.36..896.94 rows=2662 width=28) (actual time=0.453..0.838 rows=2670.00 loops=1)
+        Recheck Cond: ((event_type = 'arrived'::text) AND (event_time >= '2007-05-07 00:00:00'::timestamp without time zone) AND (event_time < '2007-05-14 00:00:00'::timestamp without time zone))
+        Heap Blocks: exact=60
+        Buffers: shared hit=60 read=13
+        ->  Bitmap Index Scan on idx_events_type_time  (cost=0.00..81.69 rows=2662 width=0) (actual time=0.429..0.430 rows=2670.00 loops=1)
+              Index Cond: ((event_type = 'arrived'::text) AND (event_time >= '2007-05-07 00:00:00'::timestamp without time zone) AND (event_time < '2007-05-14 00:00:00'::timestamp without time zone))
+              Index Searches: 1
+              Buffers: shared read=13
+Planning:
+  Buffers: shared hit=3
+Planning Time: 0.167 ms
+Execution Time: 1.555 ms

@@ -1,0 +1,28 @@
+-- Q6, sqlite, объём large, сценарий A
+-- Метод: EXPLAIN QUERY PLAN
+-- Дополнительные индексы: нет
+-- Версия: SQLite 3.49.1
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT warehouse_id, id, parcel_id, event_time
+FROM (
+    SELECT warehouse_id, id, parcel_id, event_time,
+           ROW_NUMBER() OVER (
+               PARTITION BY warehouse_id
+               ORDER BY event_time DESC, id DESC
+           ) AS pos
+    FROM tracking_events
+) AS ranked
+WHERE pos <= 3
+ORDER BY warehouse_id, pos;
+
+-- План:
+QUERY PLAN
+|--CO-ROUTINE ranked
+  |--CO-ROUTINE (subquery-3)
+    |--SCAN tracking_events
+    |--USE TEMP B-TREE FOR ORDER BY
+  |--SCAN (subquery-3)
+|--SCAN ranked
+|--USE TEMP B-TREE FOR ORDER BY

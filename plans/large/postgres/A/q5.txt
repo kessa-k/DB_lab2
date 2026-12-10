@@ -1,0 +1,27 @@
+-- Q5, postgres, объём large, сценарий A
+-- Метод: EXPLAIN (ANALYZE, BUFFERS)
+-- Дополнительные индексы: нет
+-- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
+-- Снято: 2026-12-10 18:37
+-- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
+
+SELECT id, parcel_id, warehouse_id, event_type, event_time
+FROM tracking_events
+WHERE event_type = %(event_type)s
+  AND event_time >= %(q5_start)s
+  AND event_time < %(q5_end)s
+ORDER BY id;
+
+-- План:
+Sort  (cost=2661.33..2667.66 rows=2535 width=28) (actual time=17.592..17.869 rows=2670.00 loops=1)
+  Sort Key: id
+  Sort Method: quicksort  Memory: 222kB
+  Buffers: shared hit=768
+  ->  Seq Scan on tracking_events  (cost=0.00..2518.00 rows=2535 width=28) (actual time=1.478..17.074 rows=2670.00 loops=1)
+        Filter: ((event_time >= '2007-05-07 00:00:00'::timestamp without time zone) AND (event_time < '2007-05-14 00:00:00'::timestamp without time zone) AND (event_type = 'arrived'::text))
+        Rows Removed by Filter: 97330
+        Buffers: shared hit=768
+Planning:
+  Buffers: shared hit=7
+Planning Time: 0.162 ms
+Execution Time: 18.144 ms
