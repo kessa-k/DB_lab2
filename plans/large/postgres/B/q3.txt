@@ -1,8 +1,8 @@
 -- Q3, postgres, объём large, сценарий B
 -- Метод: EXPLAIN (ANALYZE, BUFFERS)
 -- Дополнительные индексы: idx_events_parcel_time, idx_events_type_time, idx_events_warehouse_parcel, idx_events_warehouse_time
--- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
--- Снято: 2026-12-10 18:37
+-- Версия: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+-- Снято: 2026-12-16 20:50
 -- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
 
 SELECT id, warehouse_id, event_type, event_time
@@ -12,13 +12,12 @@ ORDER BY event_time DESC, id DESC
 LIMIT 10;
 
 -- План:
-Limit  (cost=0.42..40.59 rows=10 width=24) (actual time=0.016..0.032 rows=10.00 loops=1)
+Limit  (cost=0.42..41.67 rows=10 width=24) (actual time=0.009..0.019 rows=10 loops=1)
   Buffers: shared hit=13
-  ->  Index Scan Backward using idx_events_parcel_time on tracking_events  (cost=0.42..201.29 rows=50 width=24) (actual time=0.013..0.028 rows=10.00 loops=1)
+  ->  Index Scan Backward using idx_events_parcel_time on tracking_events  (cost=0.42..153.06 rows=37 width=24) (actual time=0.008..0.018 rows=10 loops=1)
         Index Cond: (parcel_id = '16312'::smallint)
-        Index Searches: 1
         Buffers: shared hit=13
 Planning:
   Buffers: shared hit=8
-Planning Time: 0.187 ms
-Execution Time: 0.050 ms
+Planning Time: 0.097 ms
+Execution Time: 0.028 ms
