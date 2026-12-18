@@ -1,8 +1,8 @@
 -- Q8, postgres, объём large, сценарий A
 -- Метод: EXPLAIN (ANALYZE, BUFFERS)
 -- Дополнительные индексы: нет
--- Версия: PostgreSQL 18.6 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit
--- Снято: 2026-12-10 18:37
+-- Версия: PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+-- Снято: 2026-12-16 20:50
 -- Параметры: {'parcel_id': 16312, 'event_type': 'arrived', 'q5_start': '2007-05-07 00:00:00', 'q5_end': '2007-05-14 00:00:00', 'q7_start': '2007-06-19 00:00:00', 'q7_end': '2007-06-26 00:00:00'}
 
 WITH daily AS (
@@ -23,20 +23,18 @@ FROM daily
 ORDER BY warehouse_id, day;
 
 -- План:
-WindowAgg  (cost=10322.90..14536.32 rows=98877 width=24) (actual time=148.608..197.433 rows=1800.00 loops=1)
-  Window: w1 AS (PARTITION BY tracking_events.warehouse_id ORDER BY ((tracking_events.event_time)::date))
-  Storage: Memory  Maximum Storage: 17kB
+WindowAgg  (cost=10322.82..14534.54 rows=98822 width=24) (actual time=47.824..59.469 rows=1800 loops=1)
   Buffers: shared hit=771, temp read=270 written=271
-  ->  GroupAggregate  (cost=10322.82..12558.78 rows=98877 width=16) (actual time=148.476..194.479 rows=1800.00 loops=1)
+  ->  GroupAggregate  (cost=10322.82..12558.10 rows=98822 width=16) (actual time=47.784..58.983 rows=1800 loops=1)
         Group Key: tracking_events.warehouse_id, ((tracking_events.event_time)::date)
         Buffers: shared hit=771, temp read=270 written=271
-        ->  Sort  (cost=10322.82..10572.82 rows=100000 width=12) (actual time=148.343..167.221 rows=100000.00 loops=1)
+        ->  Sort  (cost=10322.82..10572.82 rows=100000 width=12) (actual time=47.736..52.723 rows=100000 loops=1)
               Sort Key: tracking_events.warehouse_id, ((tracking_events.event_time)::date), tracking_events.parcel_id
               Sort Method: external merge  Disk: 2160kB
               Buffers: shared hit=771, temp read=270 written=271
-              ->  Seq Scan on tracking_events  (cost=0.00..2018.00 rows=100000 width=12) (actual time=0.017..26.759 rows=100000.00 loops=1)
+              ->  Seq Scan on tracking_events  (cost=0.00..2018.00 rows=100000 width=12) (actual time=0.018..8.304 rows=100000 loops=1)
                     Buffers: shared hit=768
 Planning:
   Buffers: shared hit=11
-Planning Time: 0.167 ms
-Execution Time: 212.561 ms
+Planning Time: 0.146 ms
+Execution Time: 60.100 ms
